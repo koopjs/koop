@@ -54,6 +54,7 @@ describe('release workflow', () => {
     );
     expect(lockfileJobs).toEqual(['cleanup']);
     expect(jobs.cleanup.needs).toEqual(['release-npm', 'release-github']);
+    expect(jobs.cleanup.permissions).toEqual({ contents: 'write' });
     expect(jobs.cleanup.if).toBeUndefined();
     expect(step('cleanup', 'Checkout master').with.ref).toBe('master');
     expect(step('cleanup', 'Update root package-lock.json').run).toBe(

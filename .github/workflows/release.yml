@@ -145,6 +145,8 @@ jobs:
   cleanup:
     needs: [release-npm, release-github]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
     - name: Checkout master
