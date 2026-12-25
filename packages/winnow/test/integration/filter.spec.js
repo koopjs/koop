@@ -43,6 +43,23 @@ test('With a field that has been uppercased', (t) => {
   t.equal(filtered.length, 8);
 });
 
+test('With a CHAR_LENGTH where option', (t) => {
+  const features = ['ab', 'abcdef', null].map((name) => ({
+    type: 'Feature',
+    properties: { name },
+    geometry: null,
+  }));
+
+  ['CHAR_LENGTH(name) > 3', 'char_length(name) > 3'].forEach((where) => {
+    const result = winnow.query(features, { where });
+    t.deepEqual(
+      result.map((feature) => feature.properties.name),
+      ['abcdef'],
+    );
+  });
+  t.end();
+});
+
 test('With the toEsri option', (t) => {
   const options = {
     toEsri: true,
