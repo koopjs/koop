@@ -19,6 +19,9 @@ const {
 
 sql.MAXSQLCACHESIZE = 0;
 
+// ArcGIS clients use the SQL CHAR_LENGTH function, which AlaSQL lacks
+sql.fn.CHAR_LENGTH = sql.fn.char_length = charLength;
+
 sql.fn.ST_Within = within;
 
 sql.fn.ST_Contains = contains;
@@ -44,5 +47,9 @@ sql.aggr.hash = toHash;
 sql.fn.esriGeometry = toEsriGeometry;
 
 sql.fn.reducePrecision = reducePrecision;
+
+function charLength(value) {
+  return value === null || value === undefined ? null : String(value).length;
+}
 
 module.exports = sql;
