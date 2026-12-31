@@ -3,7 +3,7 @@ const { getGeometryTransform } = require('./get-geometry-transform');
 const { transformToPbfAttributes } = require('./transform-to-pbf-attributes');
 const { transformToPbfGeometry } = require('./transform-to-pbf-geometry');
 
-function transformFeaturesForPbf(json, quantizationParameters) {
+function transformFeaturesForPbf(json, quantizationParameters, returnZ = false) {
   const {
     objectIdFieldName,
     uniqueIdField,
@@ -13,7 +13,13 @@ function transformFeaturesForPbf(json, quantizationParameters) {
   } = json;
   const fields = _.orderBy(json.fields, ['name'], ['asc']);
 
-  const geometryTransform = getGeometryTransform(spatialReference, quantizationParameters);
+  const includeZ = returnZ && !!json.hasZ;
+
+  const geometryTransform = getGeometryTransform(
+    spatialReference,
+    quantizationParameters,
+    includeZ,
+  );
 
   const features = json.features.map(transformFeatureFunction(fields, geometryTransform));
 
@@ -28,6 +34,7 @@ function transformFeaturesForPbf(json, quantizationParameters) {
     })),
     features,
     exceededTransferLimit,
+    ...(includeZ && { hasZ: true }),
     transform: geometryTransform,
     geometryType: geometryType
       ? geometryType.replace('esriGeometry', 'esriGeometryType')

@@ -42,7 +42,7 @@ function verifyPbfMessage(pbfMessage) {
 }
 
 function convertToPbfJson(payload, requestParameters) {
-  const { returnCountOnly, returnIdsOnly, quantizationParameters } = requestParameters;
+  const { returnCountOnly, returnIdsOnly, quantizationParameters, returnZ } = requestParameters;
 
   if (returnCountOnly === true) {
     return {
@@ -65,7 +65,7 @@ function convertToPbfJson(payload, requestParameters) {
   return {
     queryResult: {
       Results: 'featureResult',
-      featureResult: transformFeaturesForPbf(payload, quantizationParameters),
+      featureResult: transformFeaturesForPbf(payload, quantizationParameters, returnZ === true),
     },
   };
 }

@@ -65,7 +65,11 @@ describe('sendPbf', () => {
 
     res.status.firstCall.args.should.deepEqual([200]);
 
-    transformFeaturesForPbfSpy.firstCall.args.should.deepEqual([{ esri: 'json' }, undefined]);
+    transformFeaturesForPbfSpy.firstCall.args.should.deepEqual([
+      { esri: 'json' },
+      undefined,
+      false,
+    ]);
     protoSpy.encode.firstCall.args.should.deepEqual([
       {
         queryResult: {
