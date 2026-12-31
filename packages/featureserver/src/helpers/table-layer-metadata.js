@@ -41,7 +41,7 @@ class TableLayerMetadata {
         ...metadata,
         capabilities: normalizeCapabilities(capabilities, metadata.capabilities),
       },
-      (value) => value,
+      (value, key) => value || (key === 'supportsPagination' && value === false),
     );
 
     if (!normalizedGeojson.features) {

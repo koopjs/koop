@@ -100,3 +100,48 @@ describe('layerInfo handler', function () {
     FeatureLayerCreateSpy.resetHistory();
   });
 });
+
+describe('layerInfo provider metadata', () => {
+  const { layerInfo } = require('..');
+
+  function getLayerInfo(metadata, geometry = null) {
+    const data = {
+      type: 'FeatureCollection',
+      metadata,
+      features: [{ type: 'Feature', geometry, properties: { id: 1 } }],
+    };
+    const res = { status: sinon.stub().returnsThis(), json: sinon.spy() };
+    layerInfo({ body: {}, query: {} }, res, data);
+    return res.json.firstCall.args[0];
+  }
+
+  it('honors disabled pagination on tables', () => {
+    const table = getLayerInfo({ supportsPagination: false });
+    table.advancedQueryCapabilities.supportsPagination.should.equal(false);
+  });
+
+  it('honors disabled pagination on feature layers', () => {
+    const geometry = { type: 'Point', coordinates: [1, 2] };
+    const layer = getLayerInfo({ supportsPagination: false }, geometry);
+    layer.advancedQueryCapabilities.supportsPagination.should.equal(false);
+  });
+
+  it('keeps pagination enabled by default or when explicitly enabled', () => {
+    getLayerInfo({}).advancedQueryCapabilities.supportsPagination.should.equal(true);
+    const layer = getLayerInfo({ supportsPagination: true });
+    layer.advancedQueryCapabilities.supportsPagination.should.equal(true);
+  });
+
+  it('keeps unrelated defaults when filtering falsy metadata', () => {
+    const table = getLayerInfo({
+      supportsPagination: false,
+      defaultVisibility: false,
+      name: '',
+      maxRecordCount: 0,
+    });
+
+    table.defaultVisibility.should.equal(true);
+    table.name.should.equal('Not Set');
+    table.maxRecordCount.should.equal(2000);
+  });
+});
