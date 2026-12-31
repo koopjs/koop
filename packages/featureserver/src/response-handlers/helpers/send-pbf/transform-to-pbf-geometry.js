@@ -8,15 +8,15 @@ function transformToPbfGeometry(geometry, transform) {
   }
 
   if (isPolyline(geometry)) {
-    return transformPolyline(geometry, transform, false, false);
+    return transformPolyline(geometry, transform);
   }
 
   if (isPolygon(geometry)) {
-    return transformPolygon(geometry, transform, false, false);
+    return transformPolygon(geometry, transform);
   }
 
   if (isMultipoint(geometry)) {
-    return transformMultipoint(geometry, transform, false, false);
+    return transformMultipoint(geometry, transform);
   }
 
   throw new Error(`Unknown geometry type: ${JSON.stringify(geometry)}`);
@@ -46,24 +46,15 @@ function transformMultipoint(geometry, transform) {
   };
 }
 
-function transformPoint(geometry, transform) {
-  const {
-    scale: { xScale, yScale },
-    translate: { xTranslate, yTranslate },
-  } = transform;
-
-  const x = quantizeX(geometry.x, xScale, xTranslate);
-  const y = quantizeY(geometry.y, yScale, yTranslate);
-
-  const coords = createCoordinatesArray(x, y, geometry.z, geometry.m);
+function transformPoint({ x, y, z }, transform) {
   return {
-    lengths: [coords.length],
-    coords,
+    lengths: [1],
+    coords: transformCoordsArray([[x, y, z]], transform).flat(),
   };
 }
 
-function transformPolygon(geometry, transform, hasZ, hasM) {
-  const rings = transformRings(geometry.rings, transform, hasZ, hasM);
+function transformPolygon(geometry, transform) {
+  const rings = transformRings(geometry.rings, transform);
 
   return {
     lengths: rings.map((ring) => ring.length),
@@ -80,19 +71,6 @@ function transformPolyline(geometry, transform) {
   };
 }
 
-function createCoordinatesArray(x, y, placeholder1, placeholder2) {
-  const result = [x, y];
-
-  if (placeholder1) {
-    result.push(placeholder1);
-  }
-
-  if (placeholder2) {
-    result.push(placeholder2);
-  }
-  return result;
-}
-
 function quantizeX(x, scale, translate) {
   return Math.round((x - translate) / scale);
 }
@@ -101,35 +79,38 @@ function quantizeY(y, scale, translate) {
   return Math.round((translate - y) / scale);
 }
 
+function quantizeZ(z, scale, translate) {
+  return Math.round(((z || 0) - translate) / scale);
+}
+
+// X and Y are delta-encoded. Z, sent only if the transform has a zScale, is absolute like in
+// ArcGIS services. M is never sent, because the header doesn't declare it.
 function transformCoordsArray(coordsArray, transform) {
   const {
-    scale: { xScale, yScale },
-    translate: { xTranslate, yTranslate },
+    scale: { xScale, yScale, zScale },
+    translate: { xTranslate, yTranslate, zTranslate },
   } = transform;
+  const includeZ = zScale !== undefined;
   const result = [];
-  let prevX;
-  let prevY;
-  let x;
-  let y;
+  let prevX = 0;
+  let prevY = 0;
+  let prevZ;
 
-  for (let i = 0; i < coordsArray.length; i++) {
-    const coords = coordsArray[i];
+  coordsArray.forEach((coords, i) => {
+    const x = quantizeX(coords[0], xScale, xTranslate);
+    const y = quantizeY(coords[1], yScale, yTranslate);
+    const z = includeZ ? quantizeZ(coords[2], zScale, zTranslate) : undefined;
 
-    if (i > 0) {
-      x = quantizeX(coords[0], xScale, xTranslate);
-      y = quantizeY(coords[1], yScale, yTranslate);
-
-      if (x !== prevX || y !== prevY) {
-        result.push(createCoordinatesArray(x - prevX, y - prevY, coords[2], coords[3]));
-        prevX = x;
-        prevY = y;
-      }
-    } else {
-      prevX = quantizeX(coords[0], xScale, xTranslate);
-      prevY = quantizeY(coords[1], yScale, yTranslate);
-      result.push(createCoordinatesArray(prevX, prevY, coords[2], coords[3]));
+    if (i > 0 && x === prevX && y === prevY && z === prevZ) {
+      return;
     }
-  }
+
+    result.push(includeZ ? [x - prevX, y - prevY, z] : [x - prevX, y - prevY]);
+    prevX = x;
+    prevY = y;
+    prevZ = z;
+  });
+
   return result;
 }
 

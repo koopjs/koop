@@ -41,12 +41,12 @@ describe('transformToPbfGeometry', () => {
       };
       const result = transformToPbfGeometry(fixture, defaultTransform);
       result.should.deepEqual({
-        lengths: [2],
+        lengths: [1],
         coords: [114660426458, -349455113943],
       });
     });
 
-    it('should quantize and format for pbf buffer with Z and M', () => {
+    it('should omit Z and M if the transform has no zScale', () => {
       const fixture = {
         x: -8571657.3541762847,
         y: 4704411.394312229,
@@ -55,8 +55,53 @@ describe('transformToPbfGeometry', () => {
       };
       const result = transformToPbfGeometry(fixture, defaultTransform);
       result.should.deepEqual({
-        lengths: [4],
-        coords: [114660426458, -349455113943, 100, 25.3],
+        lengths: [1],
+        coords: [114660426458, -349455113943],
+      });
+    });
+  });
+
+  describe('Z coordinates', () => {
+    const transform = {
+      scale: { xScale: 1, yScale: 1, zScale: 0.0001 },
+      translate: { xTranslate: 0, yTranslate: 0, zTranslate: -100000 },
+    };
+
+    it('should send Z as an absolute value', () => {
+      const fixture = {
+        paths: [
+          [
+            [10, -20, 5],
+            [11, -22, -925.6776],
+          ],
+        ],
+      };
+      transformToPbfGeometry(fixture, transform).should.deepEqual({
+        lengths: [2],
+        coords: [10, 20, 1000050000, 1, 2, 990743224],
+      });
+    });
+
+    it('should use 0 if a vertex has no Z', () => {
+      transformToPbfGeometry({ x: 10, y: -20 }, transform).should.deepEqual({
+        lengths: [1],
+        coords: [10, 20, 1000000000],
+      });
+    });
+
+    it('should keep vertices that only differ in Z', () => {
+      const fixture = {
+        paths: [
+          [
+            [10, -20, 0],
+            [10, -20, 1],
+            [10, -20, 1],
+          ],
+        ],
+      };
+      transformToPbfGeometry(fixture, transform).should.deepEqual({
+        lengths: [2],
+        coords: [10, 20, 1000000000, 0, 0, 1000010000],
       });
     });
   });

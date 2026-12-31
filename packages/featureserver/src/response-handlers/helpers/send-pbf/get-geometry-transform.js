@@ -1,7 +1,22 @@
 const esriProjCodes = require('@esri/proj-codes');
 const wktParser = require('wkt-parser');
 
-function getGeometryTransform(spatialReference, quantizationParameters) {
+// Same Z scale and translate that ArcGIS Online uses
+const Z_SCALE = 0.0001;
+const Z_TRANSLATE = -100000;
+
+function getGeometryTransform(spatialReference, quantizationParameters, includeZ = false) {
+  const transform = getXYTransform(spatialReference, quantizationParameters);
+
+  if (includeZ) {
+    transform.scale.zScale = Z_SCALE;
+    transform.translate.zTranslate = Z_TRANSLATE;
+  }
+
+  return transform;
+}
+
+function getXYTransform(spatialReference, quantizationParameters) {
   if (quantizationParameters) {
     return parseQuantizationParameters(quantizationParameters);
   }

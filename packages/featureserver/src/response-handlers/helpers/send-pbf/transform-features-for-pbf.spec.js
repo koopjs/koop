@@ -85,7 +85,7 @@ const transformedFixture = {
         },
       ],
       geometry: {
-        lengths: [2],
+        lengths: [1],
         coords: [-85716573542, -47044113943],
       },
     },
@@ -106,6 +106,35 @@ describe('transform features for PBF', () => {
     const result = transformFeaturesForPbf(fixture);
     transformedFixture.geometryType = 'esriGeometryTypeNone';
     result.should.deepEqual(transformedFixture);
+  });
+
+  describe('Z coordinates', () => {
+    const json = {
+      hasZ: true,
+      geometryType: 'esriGeometryPoint',
+      spatialReference: { wkid: 102100 },
+      fields: [],
+      features: [{ attributes: {}, geometry: { x: 1, y: 2, z: 3 } }],
+    };
+
+    it('should be sent and declared if requested', () => {
+      const result = transformFeaturesForPbf(json, undefined, true);
+      result.hasZ.should.equal(true);
+      result.transform.scale.zScale.should.equal(0.0001);
+      result.transform.translate.zTranslate.should.equal(-100000);
+      result.features[0].geometry.coords.should.deepEqual([10000, -20000, 1000030000]);
+    });
+
+    it('should be omitted if not requested or if the layer has no Z', () => {
+      [
+        transformFeaturesForPbf(json, undefined, false),
+        transformFeaturesForPbf({ ...json, hasZ: false }, undefined, true),
+      ].forEach((result) => {
+        result.should.not.have.property('hasZ');
+        result.transform.scale.should.not.have.property('zScale');
+        result.features[0].geometry.coords.should.deepEqual([10000, -20000]);
+      });
+    });
   });
 });
 

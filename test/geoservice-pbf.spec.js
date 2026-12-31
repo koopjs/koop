@@ -64,7 +64,7 @@ describe('koop', () => {
                       },
                     ],
                     geometry: {
-                      lengths: [2],
+                      lengths: [1],
                       coords: [
                         { low: 1604378624, high: -19, unsigned: false },
                         { low: 769803776, high: -6, unsigned: false },
