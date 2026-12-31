@@ -76,4 +76,13 @@ describe('Feature Server Output - /queryRelatedRecords', () => {
       throw error;
     }
   });
+
+  test('accept a numeric relationshipId', async () => {
+    const response = await request(koop.server)
+      .get('/file-geojson/rest/services/points-w-number-attr/FeatureServer/0/queryRelatedRecords')
+      .query({ relationshipId: 0 });
+
+    expect(response.body.error).toBeUndefined();
+    expect(response.body.relatedRecordGroups).toHaveLength(3);
+  });
 });

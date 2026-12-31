@@ -37,4 +37,20 @@ describe('validate-query-related-request-parameters', () => {
       }
     });
   });
+
+  describe('relationshipId', () => {
+    it('should accept a number', () => {
+      should.doesNotThrow(() => validateQueryRelatedRequestParams({ relationshipId: 0 }));
+    });
+
+    it('should accept a string', () => {
+      should.doesNotThrow(() => validateQueryRelatedRequestParams({ relationshipId: 'foo' }));
+    });
+
+    it('should invalidate other types with 400', () => {
+      (() => validateQueryRelatedRequestParams({ relationshipId: true })).should.throw({
+        code: 400,
+      });
+    });
+  });
 });
